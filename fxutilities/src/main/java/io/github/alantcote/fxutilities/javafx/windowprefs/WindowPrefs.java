@@ -54,7 +54,7 @@ public class WindowPrefs {
 	/**
 	 * The delayed task dispatcher.
 	 */
-	protected DelayedJobJar delayedJobJar;
+	protected DelayedJobJar delayedJobJar = new DelayedJobJar();
 
 	/**
 	 * The {@link Preferences} node in which to store tracked preferences.
