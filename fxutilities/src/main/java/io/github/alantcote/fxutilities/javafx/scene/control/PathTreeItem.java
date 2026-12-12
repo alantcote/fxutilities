@@ -119,9 +119,22 @@ public class PathTreeItem extends TreeItem<Path> {
 	 */
 	@Override
 	public boolean isLeaf() {
-		ObservableList<TreeItem<Path>> kids = getChildren();
+		/*
+		 * ObservableList<TreeItem<Path>> kids = getChildren();
+		 * 
+		 * return kids == null || kids.size() < 1;
+		 */
+		boolean result = true;
 		
-		return kids == null || kids.size() < 1;
+		if (childrenLoaded && childItems != null && !childItems.isEmpty()) {
+			result = false;
+		} else {
+			if (myPath == null || myPath.toFile().isDirectory()) {
+				result = false;
+			}
+		}
+		
+		return result;
 	}
 
 	/**

@@ -80,11 +80,11 @@ public class PathTreeCell extends TreeCell<Path> {
 			} else {
 				// normal File node
 				String presText = displayName(item);
-				ImageView iconImage = getIconImage(item);
+//				ImageView iconImage = getIconImage(item);
 
 				setText(presText);
-				setGraphic(iconImage);
-				setTooltip(newTooltip(presText));
+//				setGraphic(iconImage);
+//				setTooltip(newTooltip(presText));
 			}
 		}
 	}
