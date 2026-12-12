@@ -1,39 +1,69 @@
 package io.github.alantcote.fxutilities.javafx.scene.control;
 
-import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 
 import javafx.collections.ObservableList;
+import javafx.scene.Cursor;
+import javafx.scene.Scene;
 import javafx.scene.control.TreeItem;
 
 /**
  * A {@link TreeItem} to be used with {@link PathTreeView}.
  */
 public class PathTreeItem extends TreeItem<Path> {
+
 	/**
 	 * This item's child items.
 	 */
 	protected ObservableList<TreeItem<Path>> childItems = null;
 
 	/**
+	 * The truth-value of the assertion, "This item's children have been
+	 * loaded."
+	 */
+	private boolean childrenLoaded = false;
+
+	/**
+	 * The path wrapped by this item.
+	 */
+	protected Path myPath = null;
+
+	/**
+	 * The Scene whose cursor is to be manipulated.
+	 */
+	protected Scene scene = null;
+
+	/**
 	 * Construct a new object.
 	 * 
 	 * @param aValue the {@link Path} represented by this {@link TreeItem}.
+	 * 
 	 */
 	public PathTreeItem(Path aValue) {
 		super(aValue);
 
-		childItems = super.getChildren();
+		myPath = aValue;
 
-		// if aValue is a directory, we'd like to be able to register a listener
-		// with a monitor that would notify the listener when the set of
-		// children in the underlying filesystem changes. This can be done via
-		// the NIO classes. But it's not done yet, so we'll have to settle for
-		// an unchanging view of aValue's children, for now.
+		childItems = super.getChildren();
+	}
+
+	/**
+	 * Construct a new object.
+	 * 
+	 * This constructor is especially useful if it is desirable to show a WAIT
+	 * cursor while loading children.
+	 * 
+	 * @param aValue the {@link Path} represented by this {@link TreeItem}.
+	 * @param scene  the scene on which to manipulate the cursor when loading
+	 *               children.
+	 */
+	public PathTreeItem(Path aValue, Scene scene) {
+		this(aValue);
+
+		this.scene = scene;
 	}
 
 	/**
@@ -41,37 +71,47 @@ public class PathTreeItem extends TreeItem<Path> {
 	 */
 	@Override
 	public ObservableList<TreeItem<Path>> getChildren() {
-		Path myPath = getValue();
+		System.out.println("getChildren2(): myPath == " + myPath);
 
-		if (childItems.isEmpty()) {
+		if (!childrenLoaded) {
+			// need to load the children
+			// scene-wide busy cursor
+			setBusyCursor();
+
+			childItems.clear();
+
 			if (myPath == null) {
 				// super-root synthetic node
-				Iterable<Path> fsRoots = FileSystems.getDefault().getRootDirectories();
+				// maybe should handle this possibility in the Task
+				Iterable<Path> fsRoots =
+						FileSystems.getDefault().getRootDirectories();
 
-				for (Path fsRoot : fsRoots) {
-					childItems.add(newPathTreeItem(fsRoot));
+				for (Path aRoot : fsRoots) {
+					childItems.add(newPathTreeItem(aRoot));
 				}
 			} else {
-				// normal situation
-				if (Files.isDirectory(myPath, LinkOption.NOFOLLOW_LINKS)) {
-					DirectoryStream<Path> directoryStream;
-
-					try {
-						directoryStream = Files.newDirectoryStream(myPath);
-
-						if (directoryStream != null) {
-							for (Path kidFile : directoryStream) {
-								childItems.add(newPathTreeItem(kidFile));
-							}
-						}
-					} catch (IOException e) {
-						// NOTHING
+				// collect the files in the myPath directory.
+				try (DirectoryStream<Path> stream =
+						Files.newDirectoryStream(myPath)) {
+					for (Path p : stream) {
+						childItems.add(newPathTreeItem(p));
 					}
+				} catch (Exception e) {
+					// permission problems, etc. – decide how to handle
+					e.printStackTrace();
 				}
+			}
+
+			// remember that the children have been loaded
+			childrenLoaded = true;
+
+			// scene-wide normal cursor
+			if (scene != null) {
+				restoreCursor();
 			}
 		}
 
-		return childItems;
+		return super.getChildren();
 	}
 
 	/**
@@ -80,9 +120,8 @@ public class PathTreeItem extends TreeItem<Path> {
 	@Override
 	public boolean isLeaf() {
 		ObservableList<TreeItem<Path>> kids = getChildren();
-		boolean myLeaf = (0 == kids.size());
-
-		return myLeaf;
+		
+		return kids == null || kids.size() < 1;
 	}
 
 	/**
@@ -92,6 +131,32 @@ public class PathTreeItem extends TreeItem<Path> {
 	 * @return the new tree item.
 	 */
 	protected PathTreeItem newPathTreeItem(Path aFile) {
-		return new PathTreeItem(aFile);
+		PathTreeItem pti = null;
+
+		if (scene == null) {
+			pti = new PathTreeItem(aFile);
+		} else {
+			pti = new PathTreeItem(aFile, scene);
+		}
+
+		return pti;
+	}
+
+	/**
+	 * Restore the mouse cursor to its normal appearance.
+	 */
+	protected void restoreCursor() {
+		if (scene != null) {
+			scene.setCursor(Cursor.DEFAULT);
+		}
+	}
+
+	/**
+	 * Set the mouse cursor to its busy appearance.
+	 */
+	protected void setBusyCursor() {
+		if (scene != null) {
+			scene.setCursor(Cursor.WAIT);
+		}
 	}
 }
