@@ -71,7 +71,7 @@ public class PathTreeItem extends TreeItem<Path> {
 	 */
 	@Override
 	public ObservableList<TreeItem<Path>> getChildren() {
-		System.out.println("getChildren2(): myPath == " + myPath);
+//		System.out.println("getChildren(): myPath == " + myPath);
 
 		if (!childrenLoaded) {
 			// need to load the children
